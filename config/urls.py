@@ -27,7 +27,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', home, name = 'home'),
     path('about/', about),
-    path('upload/', upload )
+    path('upload/', upload, name = 'upload')
 ]
 
 if settings.DEBUG:
