@@ -1,26 +1,76 @@
+{% load static %}
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>Загрузка модели</title>
-    <style>
-        body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
-        .form-group { margin-bottom: 1rem; }
-        button { padding: 10px 20px; cursor: pointer; }
-    </style>
+  <meta charset="UTF-8">
+  <title>Загрузка модели - Realm Studio</title>
+
+  <link rel="stylesheet" href="{% static 'gallery/style.css' %}">
+
+ <script type="importmap">
+{
+  "imports": {
+    "three": "{% static 'vendor/three/build/three.module.js' %}",
+    "three/addons/": "{% static 'vendor/three/examples/jsm/' %}"
+  }
+}
+</script>
+
 </head>
+
 <body>
-    <h1>Загрузить новую 3D модель</h1>
-    
-    <form method="post" enctype="multipart/form-data">
-       
+
+  <!-- HERO как на главной -->
+  <section class="hero">
+    <h1 class="hero-title">Загрузка</h1>
+    <p class="hero-subtitle">
+      Добавь новый артефакт в коллекцию. Превью сгенерируется автоматически.
+    </p>
+  </section>
+
+  <!-- Полоса тулбара как разделитель (без поиска) -->
+  <div class="toolbar-wrap">
+    <div class="toolbar">
+      <div class="upload-topbar">
+        <a href="{% url 'home' %}" class="seal-btn">← Назад в галерею</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="upload-page">
+    <div class="upload-card">
+
+      <form method="post" enctype="multipart/form-data" class="upload-form">
         {% csrf_token %}
-       
-        <div class="form-group">
-        {{ form.as_p }}
+
+        <div class="upload-form-fields">
+          {{ form.as_p }}
         </div>
-        <button type="submit">Загрузить в базу</button>
-    </form>
-    <br>
-    <a href="{% url 'home' %}">← Назад в галерею</a>
+
+        <div class="upload-preview">
+          <div class="upload-preview-title">Авто-генерация превью</div>
+
+          <div id="preview-container" class="preview-container">
+            <span class="preview-placeholder">Выберите файл...</span>
+          </div>
+
+          <input type="hidden" name="image_data" id="id_image_data">
+        </div>
+
+        <div class="upload-actions">
+          <button type="submit" id="submit-btn" class="seal-btn seal-btn--add" disabled>
+            Загрузить в базу
+          </button>
+          <div class="upload-hint">
+            Кнопка станет активной после генерации превью
+          </div>
+        </div>
+
+        <script type="module" src="{% static 'gallery/js/autothumb.js' %}?v=3"></script>
+      </form>
+
+    </div>
+  </main>
+
 </body>
 </html>

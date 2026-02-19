@@ -1,74 +1,257 @@
 {% load static %}
+{% load gallery_extras %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>3D Storage</title>
-    <script type="importmap">
-    {
-        "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-        }
-    }
-    </script>
-    <link rel="stylesheet" href="{% static 'gallery/style.css' %}">
+    <title>Realm Studio</title>
+
+   <script type="importmap">
+{
+  "imports": {
+    "three": "{% static 'vendor/three/build/three.module.js' %}",
+    "three/addons/": "{% static 'vendor/three/examples/jsm/' %}"
+  }
+}
+</script>
+
+
+<link rel="stylesheet" href="{% static 'gallery/style.css' %}">
 </head>
 <body>
-    <header>
-        <h1>{{ page_title }}</h1>
-        <a href="{% url 'upload' %}" class="btn" style="background-color: #28a745;">+
-Загрузить модель</a>
-    </header>
-    <main>
-        <div class="gallery-grid">
-            {% for asset in assets %}
-                <!-- Карточка -->
-                <div class="asset-card">
-                    <div class="card-preview"
-                    id="model-container-{{ asset.id }}"
-                    data-url="{{ asset.file.url }}">
-                    🎲
-                    </div>
-                    <!-- 2. Информация (Нижняя часть) -->
-                    <div class="card-info">
-                        <h3 class="card-title">{{ asset.title }}</h3>
-                        <div class="card-meta">
-                            <span>📅 {{ asset.created_at|date:"d M Y" }}</span>
-                            <!-- Если есть файл, показываем размер -->
-                            {% if asset.file %}
-                                <span style="float: right;">💾 {{asset.file.size|filesizeformat}}</span>
-                            {% endif %}
-                        </div>
 
-                        <!-- Кнопка скачивания -->
+{% if messages %}
+<div class="messages-container">
+    {% for message in messages %}
+        <div class="alert {{ message.tags }}">
+            {{ message }}
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- HERO -->
+
+<section class="hero">
+    <h1 class="hero-title">Realm Studio</h1>
+    <p class="hero-subtitle">
+        Каталог артефактов и заготовок для создания собственных миров.
+        Модели, готовые к импорту в Blender и игровые проекты.
+    </p>
+</section>
+
+<!--TOOLBAR-->
+
+<div class="toolbar-wrap">
+  <div class="toolbar">
+    <form class="toolbar-form" action="{% url 'home' %}" method="get">
+
+      <input type="text" name="q" class="search-input"
+        placeholder="Найти 3D модель..."
+        value="{{ request.GET.q|default:'' }}">
+
+      <select name="ordering" class="sort-select" onchange="this.form.submit()">
+        <option value="new" {% if request.GET.ordering == 'new' %}selected{% endif%}>Сначала новые</option>
+        <option value="old" {% if request.GET.ordering == 'old' %}selected{% endif%}>Сначала старые</option>
+        <option value="name" {% if request.GET.ordering == 'name' %}selected{% endif%}>По имени (А-Я)</option>
+      </select>
+
+      <button type="submit" class="seal-btn">Найти</button>
+
+        <a href="?{% param_replace request days=1 page=1 %}" class="seal-btn">Только за сегодня</a>
+
+      {% if request.GET.q or request.GET.ordering or request.GET.days %}
+        <a href="{% url 'home' %}" class="seal-btn seal-btn--danger">Сбросить</a>
+      {% endif %}
+
+      <a href="{% url 'upload' %}" class="seal-btn seal-btn--add">+ Добавить</a>
+
+    </form>
+  </div>
+</div>
+
+
+<!--GALLERY-->
+
+<main>
+    <div class="gallery-grid">
+
+        {% for asset in page_obj %}
+        <div class="artifact">
+
+            <div class="frame-card">
+                <div class="frame-window js-load-3d"
+                     id="model-container-{{ asset.id }}"
+                     data-url="{{ asset.file.url }}"
+                     data-thumb="{% if asset.image %}{{ asset.image.url }}{% endif %}"
+                     {% if asset.image %}
+                     style="background-image:url('{{ asset.image.url }}');"
+                     {% endif %}>
+
+                    {% if asset.image %}
+                        <div class="play-btn"></div>
+                    {% else %}
+                        <span class="fallback-icon">✦</span>
+                    {% endif %}
+                  
+
+                </div>
+            </div>
+
+            <div class="nameplate">
+
+                <h3 class="nameplate-title">
+                    {{ asset.title }}
+                </h3>
+
+                <div class="nameplate-actions">
+
+                    {% if asset.file %}
+                        <a href="{{ asset.file.url }}"
+                           class="seal"
+                           download>
+                            Получить
+                        </a>
+                    {% else %}
+                        <span class="file-lost">
+                            Файл потерян
+                        </span>
+                    {% endif %}
+
+                    <div class="nameplate-meta">
+                        <span>
+                            {{ asset.created_at|date:"d M Y" }}
+                        </span>
                         {% if asset.file %}
-                            <a href="{{ asset.file.url }}" class="btn" download>Скачать.glb</a>
-                        {% else %}
-                            <span style="color: red;">Файл потерян</span>
+                        <span>
+                            {{ asset.file.size|filesizeformat }}
+                        </span>
                         {% endif %}
                     </div>
+
                 </div>
-            {% empty %}
-                <p>База пуста.</p>
-            {% endfor %}
+
+            </div>
         </div>
-    </main>
-    <!-- type="module" включает режим современных импортов -->
-    <script type="module">
-        // Импортируем нашу функцию.
-        // Обратите внимание: путь к JS через static
-        import { mountSimpleCube } from "{% static 'gallery/js/viewer.js' %}";
-        // Находим все контейнеры карточек
-        const containers = document.querySelectorAll('.card-preview');
-        if (containers.length > 0) {
-            // Берем только первый контейнер для теста
-            const firstContainer = containers[0];
-            // Получаем его ID (мы задали его на прошлой неделе: model-container-{{ asset.id }})
-            const containerId = firstContainer.id;
-            // Запускаем магию
-            mountSimpleCube(containerId);
-        }
-    </script>
+        {% endfor %}
+
+    </div>
+
+    <!--PAGINATION -->
+
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+            <a href="?{% param_replace request page=1 %}">
+                &laquo; Первая
+            </a>
+            <a href="?{% param_replace request page=page_obj.previous_page_number %}">
+                Назад
+            </a>
+        {% endif %}
+
+        <span class="current">
+            Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?{% param_replace request page=page_obj.next_page_number %}">
+                Далее
+            </a>
+            <a href="?{% param_replace request page=page_obj.paginator.num_pages %}">
+                Последняя &raquo;
+            </a>
+        {% endif %}
+    </div>
+
+</main>
+
+<!--THREE JS -->
+
+<script type="module">
+  import { loadModel, disposeActiveViewer, getActiveViewer } from "{% static 'gallery/js/viewer.js' %}";
+
+  const containers = document.querySelectorAll('.js-load-3d');
+
+  function restorePreview(container) {
+  const canvas = container.querySelector('canvas');
+  if (canvas) canvas.remove();
+
+  const loader = container.querySelector('.loader-overlay');
+  if (loader) loader.remove();
+
+  const err = container.querySelector('.error-msg');
+  if (err) err.remove();
+
+  const thumb = container.dataset.thumb;
+  container.style.backgroundImage = thumb ? `url("${thumb}")` : '';
+  container.style.backgroundSize = 'contain';
+  container.style.backgroundPosition = 'center';
+  container.style.backgroundRepeat = 'no-repeat';
+
+  const oldPlay = container.querySelector('.play-btn');
+  if (oldPlay) oldPlay.remove();
+
+  const oldFb = container.querySelector('.fallback-icon');
+  if (oldFb) oldFb.remove();
+
+  if (thumb) {
+    const play = document.createElement('div');
+    play.className = 'play-btn';
+    container.appendChild(play);
+  } else {
+    const fb = document.createElement('span');
+    fb.className = 'fallback-icon';
+    fb.textContent = '✦';
+    container.appendChild(fb);
+  }
+
+  container.classList.remove('is-3d');
+  container.dataset.loaded = '0';
+}
+
+
+  function collapseActiveViewerIfAny() {
+    const active = getActiveViewer();
+    if (!active) return;
+
+    const prev = document.getElementById(active.containerId);
+    if (prev) restorePreview(prev);
+
+    disposeActiveViewer();
+  }
+
+  containers.forEach(container => {
+    container.addEventListener('click', async function () {
+      // если эта карточка уже активна и 3D загружен - ничего не делаем
+      if (this.dataset.loaded === '1' && this.querySelector('canvas')) return;
+
+      const url = this.dataset.url;
+      if (!url) return;
+
+      // свернуть предыдущий активный viewer (вернуть превью), затем открыть новый
+      collapseActiveViewerIfAny();
+
+      // убрать play/fallback перед запуском
+      const play = this.querySelector('.play-btn');
+      if (play) play.remove();
+      const fb = this.querySelector('.fallback-icon');
+      if (fb) fb.remove();
+
+      // убрать фон, чтобы не мешал
+      this.style.backgroundImage = 'none';
+
+      try {
+        await loadModel(this.id, url);
+        this.dataset.loaded = '1';
+        this.classList.add('is-3d');
+      } catch (e) {
+        console.error(e);
+        restorePreview(this); // ошибка - возвращаем превью и даём retry
+      }
+    });
+  });
+</script>
+
+
 </body>
 </html>

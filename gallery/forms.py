@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 class AssetForm(forms.ModelForm):
     class Meta:
         model = Asset
-        fields = ['title','file']
+        fields = ['title', 'file']
 
         widgets ={
             'title': forms.TextInput(attrs={'placeholder':'Название модели'}),

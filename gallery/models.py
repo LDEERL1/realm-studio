@@ -7,6 +7,11 @@ class Asset(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата загрузки")
 
+    image = models.ImageField(upload_to='thumbnails/', blank=True, null=True,verbose_name="Превью")
+    description = models.TextField('Описание', blank=True, default='')
+
+
+
     def __str__(self):
         return self.title
     class Meta:
